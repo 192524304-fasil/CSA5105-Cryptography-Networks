@@ -1,0 +1,66 @@
+#include <stdio.h>
+#include <ctype.h>
+
+// Function to find modular multiplicative inverse of 'a' under modulo 'm'
+int modInverse(int a, int m) {
+    a = a % m;
+    for (int x = 1; x < m; x++) {
+        if ((a * x) % m == 1) {
+            return x;
+        }
+    }
+    return -1; // Inverse doesn't exist
+}
+
+// Helper to handle positive modulo in C
+int mod(int a, int m) {
+    return (a % m + m) % m;
+}
+
+int main() {
+    // Ciphertext frequency mapping: 'B' -> 'E', 'U' -> 'T'
+    int c1 = 'B' - 'A'; // 1
+    int p1 = 'E' - 'A'; // 4
+    int c2 = 'U' - 'A'; // 20
+    int p2 = 'T' - 'A'; // 19
+
+    // Solve: a * (p2 - p1) = (c2 - c1) mod 26
+    int diff_p = mod(p2 - p1, 26); // 15
+    int diff_c = mod(c2 - c1, 26); // 19
+
+    int inv_diff_p = modInverse(diff_p, 26); // 7
+    int a = mod(diff_c * inv_diff_p, 26);    // 5
+    int b = mod(c1 - (a * p1), 26);          // 7
+
+    printf("Broken Key -> a = %d, b = %d\n", a, b);
+
+    // Find modular inverse of 'a' for decryption
+    int a_inv = modInverse(a, 26); // 21
+    if (a_inv == -1) {
+        printf("Error: 'a' has no modular inverse. Cannot decrypt.\n");
+        return 1;
+    }
+
+    // Read ciphertext from user
+    char ciphertext[1000];
+    printf("Enter the ciphertext to decrypt: ");
+    fgets(ciphertext, sizeof(ciphertext), stdin);
+
+    // Decrypt the message
+    printf("Decrypted Plaintext: ");
+    for (int i = 0; ciphertext[i] != '\0'; i++) {
+        char ch = ciphertext[i];
+        if (isalpha(ch)) {
+            char base = isupper(ch) ? 'A' : 'a';
+            int y = ch - base;
+            // D(y) = a_inv * (y - b) mod 26
+            int x = mod(a_inv * (y - b), 26);
+            printf("%c", x + base);
+        } else {
+            // Keep spaces, numbers, and punctuation unchanged
+            printf("%c", ch);
+        }
+    }
+
+    return 0;
+}
